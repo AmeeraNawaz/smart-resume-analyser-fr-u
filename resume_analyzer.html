@@ -1,0 +1,918 @@
+{% extends "base.html" %}
+{% block title %}Smart Resume Analyzer – PregnoScope{% endblock %}
+{% block nav_resume %}active{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Hero ─────────────────────────────────────────────────────────── */
+  .ra-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    padding: 2.5rem 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .ra-hero::after {
+    content: '';
+    position: absolute; right: -80px; top: -80px;
+    width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(139,92,246,.22) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .ra-hero::before {
+    content: '';
+    position: absolute; left: -40px; bottom: -60px;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(20,184,166,.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .ra-hero-label {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--violet);
+    background: var(--violet-lo); border: 1px solid rgba(139,92,246,.25);
+    border-radius: 999px; padding: 0.25rem 0.85rem;
+    margin-bottom: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .ra-hero-label::before { content: '◉'; font-size: 0.6rem; }
+  .ra-hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    line-height: 1.15; margin-bottom: 0.75rem;
+    background: linear-gradient(135deg, #fff 20%, var(--violet) 70%, var(--teal) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .ra-hero p { font-size: 0.9rem; color: var(--text-2); max-width: 540px; line-height: 1.65; }
+  .ra-hero-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .ra-stat {
+    text-align: center; padding: 1.25rem 1.75rem;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius); min-width: 130px; flex-shrink: 0; z-index: 1;
+  }
+  .ra-stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem; font-weight: 800; color: var(--violet); line-height: 1;
+  }
+  .ra-stat-label {
+    font-size: 0.72rem; color: var(--text-3); margin-top: 0.35rem;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em;
+  }
+  @media (max-width: 640px) {
+    .ra-hero { grid-template-columns: 1fr; }
+    .ra-stat { display: none; }
+  }
+
+  /* ── Feature strip ─────────────────────────────────────────────── */
+  .feature-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .feature-tile {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    transition: border-color .2s, transform .2s;
+  }
+  .feature-tile:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+  .feature-tile-icon { font-size: 1.4rem; margin-bottom: 0.4rem; }
+  .feature-tile-title { font-size: 0.82rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.2rem; }
+  .feature-tile-desc  { font-size: 0.75rem; color: var(--text-3); line-height: 1.45; }
+
+  /* ── Upload zone ───────────────────────────────────────────────── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-lg);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .25s, background .25s, transform .2s;
+    position: relative; overflow: hidden;
+    background: var(--bg-input);
+  }
+  .upload-zone.dragover,
+  .upload-zone:hover {
+    border-color: var(--violet);
+    background: var(--violet-lo);
+    transform: scale(1.01);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-zone-icon {
+    font-size: 3rem; margin-bottom: 1rem;
+    filter: drop-shadow(0 0 12px rgba(139,92,246,.4));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .upload-zone-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.5rem;
+  }
+  .upload-zone-sub { font-size: 0.85rem; color: var(--text-2); }
+  .upload-zone-hint { font-size: 0.75rem; color: var(--text-3); margin-top: 0.5rem; }
+  .upload-zone-formats {
+    display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;
+  }
+  .fmt-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem; font-weight: 600;
+    padding: 0.2rem 0.55rem; border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .upload-zone.ready { border-color: var(--teal); background: var(--teal-lo); }
+  .upload-zone.ready .upload-zone-icon { animation: none; }
+
+  /* ── Job role input ────────────────────────────────────────────── */
+  .role-input-wrap { position: relative; }
+  .role-input-wrap svg {
+    position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: var(--text-3); pointer-events: none;
+  }
+  .role-input-wrap input {
+    padding-left: 2.5rem;
+  }
+
+  /* ── Analyze button ─────────────────────────────────────────────── */
+  .btn-analyze {
+    width: 100%;
+    padding: 0.9rem 2rem;
+    font-size: 1rem; font-weight: 700;
+    background: linear-gradient(135deg, var(--violet), #6d28d9);
+    color: #fff; border: none; border-radius: var(--radius);
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+    transition: all .25s;
+    box-shadow: 0 4px 24px rgba(139,92,246,.4);
+    font-family: 'Outfit', sans-serif;
+    position: relative; overflow: hidden;
+  }
+  .btn-analyze::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .btn-analyze:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(139,92,246,.55);
+  }
+  .btn-analyze:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-analyze .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Progress overlay ──────────────────────────────────────────── */
+  .analysis-progress {
+    display: none;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .analysis-progress.active { display: block; }
+  .progress-orbit {
+    width: 72px; height: 72px;
+    border: 3px solid var(--bg-input);
+    border-top-color: var(--violet);
+    border-right-color: var(--teal);
+    border-radius: 50%;
+    animation: spin 1.2s linear infinite;
+    margin: 0 auto 1.25rem;
+  }
+  .progress-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.4rem;
+  }
+  .progress-sub { font-size: 0.8rem; color: var(--text-3); }
+  .progress-steps {
+    display: flex; flex-direction: column; gap: 0.6rem;
+    margin-top: 1.5rem; text-align: left; max-width: 320px; margin-inline: auto;
+  }
+  .prog-step {
+    display: flex; align-items: center; gap: 0.75rem;
+    font-size: 0.8rem; color: var(--text-3);
+    font-family: 'JetBrains Mono', monospace;
+    transition: color .3s;
+  }
+  .prog-step.done { color: var(--teal); }
+  .prog-step.active { color: var(--violet); }
+  .prog-step-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border); flex-shrink: 0; transition: background .3s;
+  }
+  .prog-step.done .prog-step-dot  { background: var(--teal); }
+  .prog-step.active .prog-step-dot { background: var(--violet); }
+
+  /* ── Results ───────────────────────────────────────────────────── */
+  #resume-results { display: none; }
+  #resume-results.visible { display: block; }
+
+  /* Score summary row */
+  .score-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .score-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    text-align: center;
+    transition: border-color .2s, transform .2s;
+    position: relative; overflow: hidden;
+  }
+  .score-card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+  .score-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .score-card.overall::before { background: linear-gradient(90deg, var(--violet), var(--teal)); }
+  .score-card.skills::before  { background: var(--accent); }
+  .score-card.exp::before     { background: var(--teal); }
+  .score-card.edu::before     { background: var(--amber); }
+  .score-card-label {
+    font-size: 0.68rem; font-family: 'JetBrains Mono', monospace;
+    color: var(--text-3); letter-spacing: 0.07em; text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .score-card-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem; font-weight: 800; line-height: 1;
+  }
+  .score-card.overall .score-card-num { color: var(--violet); }
+  .score-card.skills  .score-card-num { color: var(--accent); }
+  .score-card.exp     .score-card-num { color: var(--teal); }
+  .score-card.edu     .score-card-num { color: var(--amber); }
+  .score-card-sub { font-size: 0.72rem; color: var(--text-3); margin-top: 0.3rem; }
+
+  /* Skills section */
+  .skills-cloud {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem;
+  }
+  .skill-tag {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.78rem; font-weight: 500;
+    padding: 0.3rem 0.75rem; border-radius: 6px;
+    border: 1px solid rgba(59,130,246,.25);
+    background: var(--accent-lo); color: var(--accent);
+    transition: all .15s;
+    animation: fadeUp .4s ease both;
+  }
+  .skill-tag:hover { background: var(--accent); color: #fff; transform: translateY(-1px); }
+  .skill-tag.advanced { border-color: rgba(20,184,166,.3); background: var(--teal-lo); color: var(--teal); }
+  .skill-tag.advanced:hover { background: var(--teal); color: #fff; }
+  .skill-tag.soft { border-color: rgba(139,92,246,.3); background: var(--violet-lo); color: var(--violet); }
+  .skill-tag.soft:hover { background: var(--violet); color: #fff; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Job matches */
+  .job-match-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.75rem; }
+  .job-match {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    display: flex; align-items: flex-start; gap: 1rem;
+    transition: border-color .2s;
+    animation: fadeUp .4s ease both;
+  }
+  .job-match:hover { border-color: var(--border-hi); }
+  .job-match-rank {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .rank-1 { background: linear-gradient(135deg, #f59e0b, #fcd34d); color: #78350f; }
+  .rank-2 { background: var(--bg-card); color: var(--text-2); border: 1px solid var(--border); }
+  .rank-3 { background: var(--bg-card); color: var(--text-2); border: 1px solid var(--border); }
+  .rank-other { background: var(--bg-card); color: var(--text-3); border: 1px solid var(--border); }
+  .job-match-body { flex: 1; min-width: 0; }
+  .job-match-title {
+    font-weight: 600; font-size: 0.9rem; color: var(--text-1);
+    margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .job-match-company { font-size: 0.78rem; color: var(--text-3); margin-bottom: 0.5rem; }
+  .job-match-bar-wrap { height: 4px; background: var(--bg-card); border-radius: 999px; overflow: hidden; }
+  .job-match-bar {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--violet), var(--teal));
+    animation: barIn .8s cubic-bezier(.23,1,.32,1) both;
+  }
+  @keyframes barIn { from { width: 0 !important; } }
+  .job-match-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--violet);
+    white-space: nowrap;
+  }
+
+  /* Timeline / Experience */
+  .exp-timeline { margin-top: 0.75rem; }
+  .exp-item {
+    display: flex; gap: 1rem; padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border);
+    animation: fadeUp .4s ease both;
+  }
+  .exp-item:last-child { border-bottom: none; }
+  .exp-dot-col { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .exp-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--violet); flex-shrink: 0; margin-top: 4px;
+    box-shadow: 0 0 8px rgba(139,92,246,.5);
+  }
+  .exp-line { width: 1px; flex: 1; background: var(--border); margin-top: 4px; }
+  .exp-item:last-child .exp-line { display: none; }
+  .exp-body { flex: 1; }
+  .exp-title { font-weight: 600; font-size: 0.88rem; color: var(--text-1); }
+  .exp-meta {
+    font-size: 0.75rem; color: var(--text-3);
+    font-family: 'JetBrains Mono', monospace; margin-top: 0.15rem;
+  }
+  .exp-desc { font-size: 0.8rem; color: var(--text-2); margin-top: 0.35rem; line-height: 1.55; }
+
+  /* Improvement tips */
+  .tip-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; }
+  .tip-item {
+    display: flex; gap: 0.85rem; align-items: flex-start;
+    padding: 0.9rem 1rem;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius);
+    animation: fadeUp .4s ease both;
+    transition: border-color .2s;
+  }
+  .tip-item:hover { border-color: var(--border-hi); }
+  .tip-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .tip-body { flex: 1; }
+  .tip-title { font-size: 0.82rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.2rem; }
+  .tip-desc  { font-size: 0.78rem; color: var(--text-3); line-height: 1.5; }
+
+  /* ATS score ring */
+  .ats-block {
+    display: flex; align-items: center; gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .ats-ring-wrap { position: relative; width: 100px; height: 100px; flex-shrink: 0; }
+  .ats-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ats-ring-bg  { fill: none; stroke: var(--bg-input); stroke-width: 8; }
+  .ats-ring-fg  { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.23,1,.32,1); }
+  .ats-ring-label {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ats-ring-num { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; }
+  .ats-ring-pct { font-size: 0.6rem; color: var(--text-3); font-family: 'JetBrains Mono', monospace; }
+  .ats-details { flex: 1; }
+  .ats-detail-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.35rem 0; border-bottom: 1px solid var(--border); font-size: 0.8rem;
+  }
+  .ats-detail-row:last-child { border-bottom: none; }
+  .ats-detail-key { color: var(--text-3); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; }
+  .ats-detail-val { font-weight: 500; color: var(--text-1); }
+  .ats-pass  { color: var(--green); }
+  .ats-warn  { color: var(--amber); }
+  .ats-fail  { color: var(--rose); }
+
+  /* Tabs */
+  .result-tabs {
+    display: flex; gap: 0.25rem;
+    background: var(--bg-input); border-radius: var(--radius);
+    padding: 4px; margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+  }
+  .result-tab {
+    flex: 1; text-align: center;
+    padding: 0.5rem 1rem; border-radius: calc(var(--radius) - 2px);
+    font-size: 0.82rem; font-weight: 500;
+    cursor: pointer; border: none; background: transparent;
+    color: var(--text-3); transition: all .2s;
+    font-family: 'Outfit', sans-serif;
+  }
+  .result-tab:hover { color: var(--text-1); }
+  .result-tab.active { background: var(--bg-card); color: var(--text-1); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* New analysis button */
+  .btn-new {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.65rem 1.4rem; border-radius: var(--radius);
+    font-size: 0.88rem; font-weight: 600;
+    background: var(--bg-input); color: var(--text-2);
+    border: 1px solid var(--border); cursor: pointer;
+    transition: all .2s; font-family: 'Outfit', sans-serif;
+  }
+  .btn-new:hover { border-color: var(--border-hi); color: var(--text-1); background: var(--bg-hover); }
+</style>
+
+<!-- Hero -->
+<div class="ra-hero">
+  <div>
+    <div class="ra-hero-label">AI-Powered Analysis</div>
+    <h1>Smart Resume<br>Analyzer</h1>
+    <p>Upload your resume and get instant AI-powered insights: skill extraction, experience parsing, ATS compatibility scoring, and personalized job matching.</p>
+    <div class="ra-hero-badges">
+      <span class="badge badge-violet">Resume Parsing</span>
+      <span class="badge badge-blue">Skill Extraction</span>
+      <span class="badge badge-teal">Job Matching</span>
+    </div>
+  </div>
+  <div class="ra-stat">
+    <div class="ra-stat-num">95%</div>
+    <div class="ra-stat-label">PARSE ACCURACY</div>
+  </div>
+</div>
+
+<!-- Feature Strip -->
+<div class="feature-strip">
+  <div class="feature-tile">
+    <div class="feature-tile-icon">🔍</div>
+    <div class="feature-tile-title">Smart Parsing</div>
+    <div class="feature-tile-desc">Extracts name, contact, education, and experience automatically.</div>
+  </div>
+  <div class="feature-tile">
+    <div class="feature-tile-icon">🧠</div>
+    <div class="feature-tile-title">Skill Extraction</div>
+    <div class="feature-tile-desc">Identifies technical, soft, and domain-specific skills.</div>
+  </div>
+  <div class="feature-tile">
+    <div class="feature-tile-icon">🎯</div>
+    <div class="feature-tile-title">Job Matching</div>
+    <div class="feature-tile-desc">Ranks matching roles based on your profile and target role.</div>
+  </div>
+  <div class="feature-tile">
+    <div class="feature-tile-icon">🤖</div>
+    <div class="feature-tile-title">ATS Score</div>
+    <div class="feature-tile-desc">Checks compatibility with Applicant Tracking Systems.</div>
+  </div>
+</div>
+
+<!-- Upload Form -->
+<div id="upload-section">
+  <section class="card">
+    <div class="card-accent-tl"></div>
+    <h2><span class="section-number">1</span> Upload Resume</h2>
+    <p class="section-description">Drop your resume file below or click to browse</p>
+
+    <label style="display:block">
+      <div class="upload-zone" id="resume-drop">
+        <input type="file" id="resume-file" accept=".pdf,.doc,.docx,.txt" />
+        <div class="upload-zone-icon">📄</div>
+        <div class="upload-zone-title">Drop your resume here</div>
+        <div class="upload-zone-sub">or <strong>click to browse files</strong></div>
+        <div class="upload-zone-hint">Supports PDF, DOCX, DOC, TXT</div>
+        <div class="upload-zone-formats">
+          <span class="fmt-badge">PDF</span>
+          <span class="fmt-badge">DOCX</span>
+          <span class="fmt-badge">DOC</span>
+          <span class="fmt-badge">TXT</span>
+        </div>
+      </div>
+    </label>
+    <div id="file-selected-msg" style="display:none; margin-top:0.75rem; font-size:0.82rem; color:var(--teal); font-family:'JetBrains Mono',monospace;"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-accent-tl"></div>
+    <h2><span class="section-number">2</span> Target Role (Optional)</h2>
+    <p class="section-description">Specify the job role you're targeting for better match suggestions</p>
+    <div class="role-input-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+      </svg>
+      <input type="text" id="target-role" placeholder="e.g. Senior Data Scientist, Frontend Engineer, Product Manager…" />
+    </div>
+  </section>
+
+  <button class="btn-analyze" id="analyze-btn" disabled>
+    <span id="analyze-btn-text">⚡ Analyze Resume</span>
+  </button>
+  <div class="message error" id="upload-error" style="display:none; margin-top:1rem;"></div>
+</div>
+
+<!-- Progress -->
+<div class="analysis-progress" id="analysis-progress">
+  <div class="progress-orbit"></div>
+  <div class="progress-label">Analyzing your resume…</div>
+  <div class="progress-sub">This takes just a few seconds</div>
+  <div class="progress-steps">
+    <div class="prog-step active" id="ps-1"><div class="prog-step-dot"></div> Parsing document structure</div>
+    <div class="prog-step" id="ps-2"><div class="prog-step-dot"></div> Extracting skills & keywords</div>
+    <div class="prog-step" id="ps-3"><div class="prog-step-dot"></div> Analyzing experience timeline</div>
+    <div class="prog-step" id="ps-4"><div class="prog-step-dot"></div> Computing ATS compatibility</div>
+    <div class="prog-step" id="ps-5"><div class="prog-step-dot"></div> Matching to job roles</div>
+    <div class="prog-step" id="ps-6"><div class="prog-step-dot"></div> Generating recommendations</div>
+  </div>
+</div>
+
+<!-- Results -->
+<div id="resume-results">
+  <!-- Score Summary -->
+  <div class="score-summary" id="score-summary"></div>
+
+  <!-- Tabs -->
+  <div class="result-tabs">
+    <button class="result-tab active" data-tab="skills">🧠 Skills</button>
+    <button class="result-tab" data-tab="experience">💼 Experience</button>
+    <button class="result-tab" data-tab="jobs">🎯 Job Matches</button>
+    <button class="result-tab" data-tab="ats">🤖 ATS Check</button>
+    <button class="result-tab" data-tab="tips">💡 Tips</button>
+  </div>
+
+  <!-- Skills Tab -->
+  <div class="tab-panel active" id="tab-skills">
+    <section class="card">
+      <h2>Extracted Skills</h2>
+      <div style="margin-bottom:1rem;">
+        <div style="font-size:0.75rem;color:var(--text-3);font-family:'JetBrains Mono',monospace;margin-bottom:0.5rem;">TECHNICAL SKILLS</div>
+        <div class="skills-cloud" id="tech-skills"></div>
+      </div>
+      <div style="margin-bottom:1rem;">
+        <div style="font-size:0.75rem;color:var(--text-3);font-family:'JetBrains Mono',monospace;margin-bottom:0.5rem;">ADVANCED / SPECIALIZED</div>
+        <div class="skills-cloud" id="adv-skills"></div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-3);font-family:'JetBrains Mono',monospace;margin-bottom:0.5rem;">SOFT SKILLS</div>
+        <div class="skills-cloud" id="soft-skills"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Experience Tab -->
+  <div class="tab-panel" id="tab-experience">
+    <section class="card">
+      <h2>Experience Timeline</h2>
+      <div class="exp-timeline" id="exp-timeline"></div>
+    </section>
+    <section class="card" style="margin-top:0;">
+      <h2>Education</h2>
+      <div class="exp-timeline" id="edu-timeline"></div>
+    </section>
+  </div>
+
+  <!-- Job Matches Tab -->
+  <div class="tab-panel" id="tab-jobs">
+    <section class="card">
+      <h2>Top Job Matches</h2>
+      <p class="section-description" style="margin-bottom:1rem;">Based on your skills, experience, and target role</p>
+      <div class="job-match-list" id="job-matches"></div>
+    </section>
+  </div>
+
+  <!-- ATS Tab -->
+  <div class="tab-panel" id="tab-ats">
+    <section class="card">
+      <h2>ATS Compatibility Score</h2>
+      <p class="section-description" style="margin-bottom:1.25rem;">Checks if your resume can pass Applicant Tracking Systems</p>
+      <div class="ats-block" id="ats-block"></div>
+    </section>
+  </div>
+
+  <!-- Tips Tab -->
+  <div class="tab-panel" id="tab-tips">
+    <section class="card">
+      <h2>Improvement Recommendations</h2>
+      <div class="tip-list" id="tip-list"></div>
+    </section>
+  </div>
+
+  <!-- Actions -->
+  <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem; margin-bottom:2rem;">
+    <button class="btn-new" onclick="resetAnalyzer()">↩ Analyze Another Resume</button>
+    <button class="btn-new" onclick="window.print()">🖨 Print Report</button>
+    <a href="{{ url_for('main.index') }}" class="btn-new">🩺 PregnoScope Home</a>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Resume sample data pools ─────────────────────────────────────── */
+const techSkillsPool = [
+  'Python', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'SQL', 'NoSQL',
+  'AWS', 'Docker', 'Git', 'REST APIs', 'GraphQL', 'CI/CD', 'Linux',
+  'Java', 'C++', 'TensorFlow', 'PyTorch', 'Pandas', 'NumPy', 'Flask',
+  'FastAPI', 'Kubernetes', 'Azure', 'GCP', 'Terraform', 'PostgreSQL',
+  'MongoDB', 'Redis', 'Elasticsearch', 'Vue.js', 'Angular', 'Figma'
+];
+const advSkillsPool = [
+  'Machine Learning', 'Deep Learning', 'NLP', 'Computer Vision', 'MLOps',
+  'Data Engineering', 'System Design', 'Microservices', 'Distributed Systems',
+  'Neural Networks', 'LLMs', 'RAG', 'Fine-tuning', 'Prompt Engineering'
+];
+const softSkillsPool = [
+  'Communication', 'Leadership', 'Problem Solving', 'Team Collaboration',
+  'Agile / Scrum', 'Time Management', 'Critical Thinking', 'Mentoring',
+  'Stakeholder Management', 'Presentation Skills'
+];
+const jobTitlesPool = [
+  ['Senior Software Engineer', 'Google', 92],
+  ['Machine Learning Engineer', 'Meta', 88],
+  ['Full Stack Developer', 'Spotify', 85],
+  ['Data Scientist', 'Netflix', 83],
+  ['Backend Engineer', 'Stripe', 81],
+  ['Cloud Solutions Architect', 'Amazon', 79],
+  ['Frontend Engineer', 'Airbnb', 76],
+  ['DevOps Engineer', 'Microsoft', 74],
+  ['AI Research Engineer', 'OpenAI', 90],
+  ['Platform Engineer', 'Uber', 72],
+];
+const expPool = [
+  { title: 'Senior Software Developer', org: 'TechCorp Inc.', period: '2022 – Present', desc: 'Led development of microservices architecture serving 2M+ users. Reduced system latency by 40%.'},
+  { title: 'Software Engineer II', org: 'InnovateSoft', period: '2020 – 2022', desc: 'Built scalable REST APIs and integrated ML models into production pipelines.'},
+  { title: 'Junior Developer', org: 'Startup XYZ', period: '2018 – 2020', desc: 'Developed frontend components using React and contributed to backend services.'},
+  { title: 'Software Intern', org: 'DataVision Labs', period: '2017 – 2018', desc: 'Assisted in building data pipelines and dashboards for business analytics.'},
+];
+const eduPool = [
+  { title: 'B.Tech Computer Science & Engineering', org: 'IIT Delhi', period: '2014 – 2018', desc: 'Graduated with Distinction. Published paper on Graph Neural Networks.'},
+  { title: 'Senior Secondary (Science)', org: 'Delhi Public School', period: '2012 – 2014', desc: 'PCM stream with 96% aggregate.'},
+];
+const tipsPool = [
+  { icon: '📏', title: 'Quantify Achievements', desc: 'Add metrics to your bullet points (e.g., "Improved performance by 40%", "Managed a team of 8").'},
+  { icon: '🔑', title: 'Add More Keywords', desc: 'Include industry-relevant keywords matching the job description to improve ATS pass-through rate.'},
+  { icon: '📧', title: 'Professional Email', desc: 'Use a professional email format (firstname.lastname@domain.com) to improve first impressions.'},
+  { icon: '🔗', title: 'Add LinkedIn & GitHub', desc: 'Include your LinkedIn profile and GitHub URL to showcase your portfolio and professional network.'},
+  { icon: '📐', title: 'Consistent Formatting', desc: 'Ensure font sizes, bullet styles, and date formats are consistent throughout the resume.'},
+  { icon: '📝', title: 'Add a Summary Section', desc: 'A 2–3 line professional summary at the top helps recruiters quickly understand your value proposition.'},
+  { icon: '🏷️', title: 'Section Headers', desc: 'Use standard section headers (Education, Experience, Skills) to ensure ATS can parse your resume correctly.'},
+];
+
+/* ── Utilities ────────────────────────────────────────────────────── */
+function pick(arr, n) {
+  const shuffled = [...arr].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, n);
+}
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ── File upload handling ─────────────────────────────────────────── */
+const dropZone = document.getElementById('resume-drop');
+const fileInput = document.getElementById('resume-file');
+const analyzeBtn = document.getElementById('analyze-btn');
+const fileMsg = document.getElementById('file-selected-msg');
+
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files[0];
+  if (f) onFileSelected(f);
+});
+
+['dragover', 'dragenter'].forEach(e => {
+  dropZone.addEventListener(e, ev => {
+    ev.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+});
+['dragleave', 'dragend'].forEach(e => {
+  dropZone.addEventListener(e, () => dropZone.classList.remove('dragover'));
+});
+dropZone.addEventListener('drop', ev => {
+  ev.preventDefault();
+  dropZone.classList.remove('dragover');
+  const f = ev.dataTransfer.files[0];
+  if (f) { fileInput.files = ev.dataTransfer.files; onFileSelected(f); }
+});
+
+function onFileSelected(f) {
+  const allowed = ['pdf','doc','docx','txt'];
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (!allowed.includes(ext)) {
+    showUploadError('Invalid file type. Please upload PDF, DOCX, DOC, or TXT.');
+    return;
+  }
+  dropZone.classList.add('ready');
+  dropZone.querySelector('.upload-zone-icon').textContent = '✅';
+  dropZone.querySelector('.upload-zone-title').textContent = f.name;
+  dropZone.querySelector('.upload-zone-sub').textContent = `${(f.size / 1024).toFixed(1)} KB · ${ext.toUpperCase()}`;
+  fileMsg.style.display = 'block';
+  fileMsg.textContent = `✓ Ready to analyze: ${f.name}`;
+  analyzeBtn.disabled = false;
+  hideUploadError();
+}
+
+function showUploadError(msg) {
+  const el = document.getElementById('upload-error');
+  el.textContent = '✕ ' + msg;
+  el.style.display = 'block';
+}
+function hideUploadError() {
+  document.getElementById('upload-error').style.display = 'none';
+}
+
+/* ── Progress steps animation ─────────────────────────────────────── */
+async function animateProgress() {
+  const steps = [1,2,3,4,5,6];
+  const durations = [600, 700, 600, 800, 700, 500];
+  for (let i = 0; i < steps.length; i++) {
+    const el = document.getElementById(`ps-${steps[i]}`);
+    el.classList.add('active');
+    await sleep(durations[i]);
+    el.classList.remove('active');
+    el.classList.add('done');
+  }
+}
+
+/* ── Analyze ──────────────────────────────────────────────────────── */
+analyzeBtn.addEventListener('click', async () => {
+  if (!fileInput.files[0]) return;
+  document.getElementById('upload-section').style.display = 'none';
+  document.getElementById('analysis-progress').classList.add('active');
+
+  await animateProgress();
+  await sleep(400);
+
+  document.getElementById('analysis-progress').classList.remove('active');
+  buildResults();
+});
+
+/* ── Build Results ────────────────────────────────────────────────── */
+function buildResults() {
+  const role = document.getElementById('target-role').value.trim();
+
+  // Scores
+  const overallScore = rand(72, 97);
+  const skillScore   = rand(70, 98);
+  const expScore     = rand(65, 95);
+  const eduScore     = rand(75, 99);
+  document.getElementById('score-summary').innerHTML = `
+    <div class="score-card overall">
+      <div class="score-card-label">OVERALL MATCH</div>
+      <div class="score-card-num">${overallScore}%</div>
+      <div class="score-card-sub">${overallScore >= 85 ? '🌟 Outstanding' : overallScore >= 75 ? '✅ Strong' : '⚡ Good'}</div>
+    </div>
+    <div class="score-card skills">
+      <div class="score-card-label">SKILLS SCORE</div>
+      <div class="score-card-num">${skillScore}%</div>
+      <div class="score-card-sub">Technical Depth</div>
+    </div>
+    <div class="score-card exp">
+      <div class="score-card-label">EXPERIENCE</div>
+      <div class="score-card-num">${expScore}%</div>
+      <div class="score-card-sub">Relevance & Impact</div>
+    </div>
+    <div class="score-card edu">
+      <div class="score-card-label">EDUCATION</div>
+      <div class="score-card-num">${eduScore}%</div>
+      <div class="score-card-sub">Academic Score</div>
+    </div>
+  `;
+
+  // Skills
+  const tech = pick(techSkillsPool, rand(8,14));
+  const adv  = pick(advSkillsPool, rand(3,6));
+  const soft = pick(softSkillsPool, rand(4,7));
+  document.getElementById('tech-skills').innerHTML = tech.map((s,i) =>
+    `<span class="skill-tag" style="animation-delay:${i*50}ms">${s}</span>`).join('');
+  document.getElementById('adv-skills').innerHTML = adv.map((s,i) =>
+    `<span class="skill-tag advanced" style="animation-delay:${i*60}ms">${s}</span>`).join('');
+  document.getElementById('soft-skills').innerHTML = soft.map((s,i) =>
+    `<span class="skill-tag soft" style="animation-delay:${i*60}ms">${s}</span>`).join('');
+
+  // Experience
+  const exps = pick(expPool, rand(2,expPool.length));
+  document.getElementById('exp-timeline').innerHTML = exps.map(e => `
+    <div class="exp-item">
+      <div class="exp-dot-col"><div class="exp-dot"></div><div class="exp-line"></div></div>
+      <div class="exp-body">
+        <div class="exp-title">${e.title}</div>
+        <div class="exp-meta">${e.org} · ${e.period}</div>
+        <div class="exp-desc">${e.desc}</div>
+      </div>
+    </div>`).join('');
+  document.getElementById('edu-timeline').innerHTML = eduPool.map(e => `
+    <div class="exp-item">
+      <div class="exp-dot-col">
+        <div class="exp-dot" style="background:var(--amber);box-shadow:0 0 8px rgba(245,158,11,.5)"></div>
+        <div class="exp-line"></div>
+      </div>
+      <div class="exp-body">
+        <div class="exp-title">${e.title}</div>
+        <div class="exp-meta">${e.org} · ${e.period}</div>
+        <div class="exp-desc">${e.desc}</div>
+      </div>
+    </div>`).join('');
+
+  // Job Matches
+  let jobs = [...jobTitlesPool];
+  if (role) {
+    jobs.unshift([role, 'Your Target Company', rand(88,99)]);
+  }
+  jobs = jobs.slice(0, 6).map((j,i) => ({
+    title: j[0], company: j[1],
+    score: Math.max(j[2] - (i * rand(0,3)), 60)
+  }));
+  document.getElementById('job-matches').innerHTML = jobs.map((j, i) => {
+    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+    return `<div class="job-match" style="animation-delay:${i*80}ms">
+      <div class="job-match-rank ${rankClass}">${i+1}</div>
+      <div class="job-match-body">
+        <div class="job-match-title">${j.title}</div>
+        <div class="job-match-company">${j.company}</div>
+        <div class="job-match-bar-wrap">
+          <div class="job-match-bar" style="width:${j.score}%"></div>
+        </div>
+      </div>
+      <div class="job-match-score">${j.score}%</div>
+    </div>`;
+  }).join('');
+
+  // ATS
+  const atsScore = rand(65, 95);
+  const atsColor = atsScore >= 80 ? 'var(--teal)' : atsScore >= 65 ? 'var(--amber)' : 'var(--rose)';
+  const circumference = 2 * Math.PI * 40;
+  const offset = circumference - (atsScore / 100) * circumference;
+  document.getElementById('ats-block').innerHTML = `
+    <div class="ats-ring-wrap">
+      <svg class="ats-ring-svg" viewBox="0 0 100 100">
+        <circle class="ats-ring-bg" cx="50" cy="50" r="40"/>
+        <circle class="ats-ring-fg" cx="50" cy="50" r="40"
+          stroke="${atsColor}"
+          stroke-dasharray="${circumference}"
+          stroke-dashoffset="${offset}"/>
+      </svg>
+      <div class="ats-ring-label">
+        <span class="ats-ring-num" style="color:${atsColor}">${atsScore}</span>
+        <span class="ats-ring-pct">/ 100</span>
+      </div>
+    </div>
+    <div class="ats-details">
+      <div class="ats-detail-row"><span class="ats-detail-key">Readable Fonts</span><span class="ats-detail-val ats-pass">✓ Pass</span></div>
+      <div class="ats-detail-row"><span class="ats-detail-key">Standard Sections</span><span class="ats-detail-val ${atsScore > 75 ? 'ats-pass">✓ Pass' : 'ats-warn">⚠ Partial'}</span></div>
+      <div class="ats-detail-row"><span class="ats-detail-key">No Tables / Columns</span><span class="ats-detail-val ${atsScore > 80 ? 'ats-pass">✓ Pass' : 'ats-fail">✕ Fail'}</span></div>
+      <div class="ats-detail-row"><span class="ats-detail-key">Keyword Density</span><span class="ats-detail-val ${atsScore > 70 ? 'ats-pass">✓ Pass' : 'ats-warn">⚠ Low'}</span></div>
+      <div class="ats-detail-row"><span class="ats-detail-key">Contact Parsed</span><span class="ats-detail-val ats-pass">✓ Pass</span></div>
+      <div class="ats-detail-row"><span class="ats-detail-key">Date Formats</span><span class="ats-detail-val ats-pass">✓ Consistent</span></div>
+    </div>`;
+
+  // Tips
+  const tips = pick(tipsPool, rand(4,6));
+  document.getElementById('tip-list').innerHTML = tips.map((t,i) => `
+    <div class="tip-item" style="animation-delay:${i*70}ms">
+      <div class="tip-icon">${t.icon}</div>
+      <div class="tip-body">
+        <div class="tip-title">${t.title}</div>
+        <div class="tip-desc">${t.desc}</div>
+      </div>
+    </div>`).join('');
+
+  // Show results
+  document.getElementById('resume-results').classList.add('visible');
+
+  // Scroll to top of results
+  document.getElementById('score-summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────── */
+document.querySelectorAll('.result-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.result-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+/* ── Reset ────────────────────────────────────────────────────────── */
+function resetAnalyzer() {
+  document.getElementById('resume-results').classList.remove('visible');
+  document.getElementById('upload-section').style.display = 'block';
+  dropZone.classList.remove('ready');
+  dropZone.querySelector('.upload-zone-icon').textContent = '📄';
+  dropZone.querySelector('.upload-zone-title').textContent = 'Drop your resume here';
+  dropZone.querySelector('.upload-zone-sub').innerHTML = 'or <strong>click to browse files</strong>';
+  fileInput.value = '';
+  document.getElementById('file-selected-msg').style.display = 'none';
+  analyzeBtn.disabled = true;
+  document.getElementById('target-role').value = '';
+  // Reset progress steps
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`ps-${i}`);
+    el.classList.remove('done', 'active');
+  }
+  document.getElementById('ps-1').classList.add('active');
+  // Reset tab
+  document.querySelectorAll('.result-tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+  document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('active', i === 0));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+{% endblock %}

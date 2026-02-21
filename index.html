@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block nav_home %}active{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Hero ────────────────────────────────────────────────────────── */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    padding: 2.5rem 2rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: '';
+    position: absolute; right: -60px; top: -60px;
+    width: 240px; height: 240px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--accent);
+    background: var(--accent-lo); border: 1px solid rgba(59,130,246,.25);
+    border-radius: 999px; padding: 0.25rem 0.85rem;
+    margin-bottom: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .hero-label::before { content: '◉'; font-size: 0.6rem; }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    line-height: 1.15; margin-bottom: 0.75rem;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    font-size: 0.9rem; color: var(--text-2);
+    max-width: 560px; line-height: 1.65;
+  }
+  .hero-badges {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem;
+  }
+  .badge {
+    font-size: 0.72rem; font-weight: 500;
+    padding: 0.25rem 0.7rem; border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge-blue   { background: var(--accent-lo);  color: var(--accent);  border: 1px solid rgba(59,130,246,.2); }
+  .badge-teal   { background: var(--teal-lo);    color: var(--teal);    border: 1px solid rgba(20,184,166,.2); }
+  .badge-violet { background: var(--violet-lo);  color: var(--violet);  border: 1px solid rgba(139,92,246,.2); }
+  .hero-stat {
+    text-align: center; padding: 1.25rem 1.75rem;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius); min-width: 130px;
+    flex-shrink: 0; z-index: 1;
+  }
+  .hero-stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem; font-weight: 800; color: var(--accent);
+    line-height: 1;
+  }
+  .hero-stat-label {
+    font-size: 0.72rem; color: var(--text-3); margin-top: 0.35rem;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em;
+  }
+  @media (max-width: 640px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-stat { display: none; }
+  }
+
+  /* ── Progress steps ──────────────────────────────────────────────── */
+  .steps-bar {
+    display: flex; gap: 0; margin-bottom: 1.75rem;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden;
+  }
+  .step {
+    flex: 1; padding: 0.7rem 1rem;
+    display: flex; align-items: center; gap: 0.6rem;
+    font-size: 0.78rem; font-weight: 500; color: var(--text-3);
+    border-right: 1px solid var(--border); cursor: pointer;
+    transition: background .2s; position: relative;
+  }
+  .step:last-child { border-right: none; }
+  .step.active { color: var(--accent); background: var(--accent-lo); }
+  .step-dot {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.65rem;
+    flex-shrink: 0;
+  }
+  .step.active .step-dot { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media (max-width: 640px) { .step span:not(.step-dot) { display: none; } }
+
+  /* ── Intro section ───────────────────────────────────────────────── */
+  .intro-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .intro-icon { font-size: 1.5rem; flex-shrink: 0; }
+  .intro-text { font-size: 0.85rem; color: var(--text-2); line-height: 1.6; }
+  .intro-text strong { color: var(--text-1); }
+</style>
+
+<!-- Hero -->
+<div class="hero">
+  <div>
+    <div class="hero-label">AI-Powered Analysis</div>
+    <h1>Pregnancy Risk<br>Prediction</h1>
+    <p>Enter patient data below. STIG-Net fuses spatial, temporal, and clinical signals to predict four maternal risks simultaneously.</p>
+    <div class="hero-badges">
+      <span class="badge badge-blue">Swin Transformer</span>
+      <span class="badge badge-teal">Informer Network</span>
+      <span class="badge badge-violet">Graph Neural Network</span>
+    </div>
+  </div>
+  <div class="hero-stat">
+    <div class="hero-stat-num">4</div>
+    <div class="hero-stat-label">RISK CLASSES</div>
+  </div>
+</div>
+
+<!-- Step indicator -->
+<div class="steps-bar">
+  <div class="step active"><span class="step-dot">1</span><span>Patient Info</span></div>
+  <div class="step"><span class="step-dot">2</span><span>Medical Images</span></div>
+  <div class="step"><span class="step-dot">3</span><span>Time-Series</span></div>
+  <div class="step"><span class="step-dot">4</span><span>Clinical Data</span></div>
+</div>
+
+<form id="predict-form" class="form" enctype="multipart/form-data"
+      action="{{ url_for('predict.predict') }}" method="post">
+
+  <!-- Section 1: Patient Information -->
+  <section class="card">
+    <div class="card-accent-tl"></div>
+    <h2><span class="section-number">1</span> Patient Information</h2>
+    <div class="input-grid two-cols">
+      <div class="input-group">
+        <label>Patient Name <span class="required">*</span>
+          <input type="text" name="patient_name" required placeholder="Full legal name" />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Patient ID / Medical Record Number
+          <input type="text" name="patient_id" placeholder="MRN or hospital ID" />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Date of Birth
+          <input type="date" name="date_of_birth" />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Gestational Age (weeks)
+          <input type="number" name="gestational_age" step="0.1" min="0" max="42" placeholder="e.g. 28.5" />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Visit Date
+          <input type="date" name="visit_date" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Medical Images -->
+  <section class="card">
+    <h2><span class="section-number">2</span> Medical Images</h2>
+    <p class="section-description">Upload medical images for spatial feature extraction via Swin Transformer</p>
+    <div class="input-grid two-cols">
+      <div>
+        <label class="file-label">
+          <span>Ultrasound Image <span class="required">*</span></span>
+          <div class="file-upload-area" id="us-drop">
+            <input type="file" name="ultrasound_image" accept="image/*" id="us-file" />
+            <div class="upload-icon">🔬</div>
+            <div class="upload-text">Drop ultrasound image or <strong>click to browse</strong></div>
+            <div class="upload-hint">PNG, JPG, BMP, TIFF · Primary scan</div>
+          </div>
+        </label>
+      </div>
+      <div>
+        <label class="file-label">
+          <span>CTG Spectrogram</span>
+          <div class="file-upload-area" id="ctc-drop">
+            <input type="file" name="ctc_image" accept="image/*" id="ctc-file" />
+            <div class="upload-icon">📈</div>
+            <div class="upload-text">Drop CTG image or <strong>click to browse</strong></div>
+            <div class="upload-hint">Cardiotocography spectrogram · Optional</div>
+          </div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Time-Series -->
+  <section class="card">
+    <h2><span class="section-number">3</span> Time-Series Vitals</h2>
+    <p class="section-description">Vital signs and monitoring data for temporal feature extraction via Informer Network</p>
+    <div class="input-grid two-cols">
+      <div class="input-group">
+        <label>Blood Pressure — Systolic (mmHg) <span class="required">*</span>
+          <input type="number" name="bp_systolic" step="0.1" min="70" max="200" placeholder="e.g. 120" required />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Blood Pressure — Diastolic (mmHg) <span class="required">*</span>
+          <input type="number" name="bp_diastolic" step="0.1" min="40" max="130" placeholder="e.g. 80" required />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Heart Rate (bpm)
+          <input type="number" name="heart_rate" step="0.1" min="50" max="120" placeholder="e.g. 72" />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>Blood Glucose Level (mg/dL)
+          <input type="number" name="glucose" step="0.1" min="50" max="300" placeholder="e.g. 95" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Clinical Records -->
+  <section class="card">
+    <h2><span class="section-number">4</span> Clinical Records</h2>
+    <p class="section-description">Demographics and clinical data for relational feature extraction via Graph Neural Network</p>
+    <div class="input-grid two-cols">
+      <div class="input-group">
+        <label>Age (years) <span class="required">*</span>
+          <input type="number" name="age" min="15" max="55" placeholder="e.g. 28" required />
+        </label>
+      </div>
+      <div class="input-group">
+        <label>BMI (kg/m²) <span class="required">*</span>
+          <input type="number" name="bmi" step="0.1" min="15" max="50" placeholder="e.g. 24.5" required />
+        </label>
+      </div>
+      <div class="input-group full-width">
+        <label>Medical History
+          <textarea name="medical_history" rows="3" placeholder="Previous pregnancies, complications, chronic conditions, current medications..."></textarea>
+        </label>
+      </div>
+      <div class="input-group full-width">
+        <label>Laboratory Results
+          <textarea name="lab_results" rows="3" placeholder="Blood work, urine analysis, hormone levels, protein levels, CBC..."></textarea>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary" id="submit-btn">
+      <span class="btn-text">⚡ Run STIG-Net Prediction</span>
+      <span class="btn-loading">⟳ Processing…</span>
+    </button>
+    <button type="reset" class="btn btn-secondary">Clear Form</button>
+  </div>
+</form>
+
+<div class="message" id="message" role="alert" hidden></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // File upload area: show filename on select
+  ['us', 'ctc'].forEach(prefix => {
+    const input = document.getElementById(prefix + '-file');
+    const area  = document.getElementById(prefix + '-drop');
+    if (!input || !area) return;
+    input.addEventListener('change', () => {
+      const name = input.files[0]?.name;
+      if (name) {
+        area.querySelector('.upload-text').innerHTML = `<strong>✓ ${name}</strong>`;
+        area.style.borderColor = 'var(--teal)';
+        area.style.background  = 'var(--teal-lo)';
+      }
+    });
+    // Drag-and-drop visual feedback
+    area.addEventListener('dragover', e => { e.preventDefault(); area.style.borderColor = 'var(--accent)'; });
+    area.addEventListener('dragleave', () => { area.style.borderColor = ''; });
+    area.addEventListener('drop', () => { area.style.borderColor = ''; });
+  });
+
+  // Step bar highlight on scroll / focus
+  const sections = document.querySelectorAll('.card');
+  const steps    = document.querySelectorAll('.step');
+  sections.forEach((sec, i) => {
+    sec.addEventListener('focusin', () => {
+      steps.forEach(s => s.classList.remove('active'));
+      if (steps[i]) steps[i].classList.add('active');
+    });
+  });
+
+  // Form submit
+  const form    = document.getElementById('predict-form');
+  const btn     = document.getElementById('submit-btn');
+  const msgBox  = document.getElementById('message');
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    btn.disabled = true;
+    btn.classList.add('loading');
+    msgBox.hidden = true;
+
+    try {
+      const fd  = new FormData(form);
+      const res = await fetch(form.action, { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (data.success) {
+        msgBox.className  = 'message success';
+        msgBox.textContent = '✓ Prediction complete – redirecting…';
+        msgBox.hidden = false;
+        setTimeout(() => window.location.href = data.redirect, 800);
+      } else {
+        throw new Error(data.error || 'Prediction failed');
+      }
+    } catch (err) {
+      msgBox.className  = 'message error';
+      msgBox.textContent = '✕ ' + err.message;
+      msgBox.hidden = false;
+      btn.disabled = false;
+      btn.classList.remove('loading');
+    }
+  });
+</script>
+{% endblock %}

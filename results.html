@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Prediction Results – PregnoScope{% endblock %}
+{% block nav_results %}active{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Page heading ──────────────────────────────────────────────── */
+  .page-header {
+    margin-bottom: 2rem;
+  }
+  .page-header-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--accent);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .page-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .page-header p { font-size: 0.85rem; color: var(--text-3); margin-top: 0.35rem; }
+
+  /* ── Patient card ──────────────────────────────────────────────── */
+  .patient-summary {
+    display: flex; flex-wrap: wrap; gap: 1rem;
+    align-items: center;
+  }
+  .patient-avatar {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; flex-shrink: 0;
+  }
+  .patient-details { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+  .detail-item { display: flex; flex-direction: column; gap: 0.1rem; }
+  .detail-label {
+    font-size: 0.7rem; font-family: 'JetBrains Mono', monospace;
+    color: var(--text-3); letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .detail-value { font-size: 0.9rem; font-weight: 500; color: var(--text-1); }
+
+  /* ── Risk grid ─────────────────────────────────────────────────── */
+  .results-intro {
+    font-size: 0.82rem; color: var(--text-3);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 1.5rem;
+    padding: 0.6rem 1rem;
+    background: var(--bg-input); border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .results-grid { display: grid; gap: 1rem; }
+
+  /* ── Individual risk card ──────────────────────────────────────── */
+  .risk-item {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    position: relative; overflow: hidden;
+    transition: border-color .2s;
+  }
+  .risk-item:hover { border-color: var(--border-hi); }
+
+  /* Left accent stripe by level */
+  .risk-item::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    border-radius: 4px 0 0 4px;
+  }
+  .risk-item[data-level="high"]::before   { background: var(--rose); }
+  .risk-item[data-level="medium"]::before { background: var(--amber); }
+  .risk-item[data-level="low"]::before    { background: var(--green); }
+
+  /* Subtle glow for high-risk */
+  .risk-item[data-level="high"] {
+    border-color: rgba(244,63,94,.25);
+    background: linear-gradient(135deg, rgba(244,63,94,.06) 0%, var(--bg-input) 60%);
+  }
+
+  .risk-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .risk-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.95rem; color: var(--text-1);
+  }
+  .risk-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.05rem; font-weight: 500;
+  }
+  .risk-item[data-level="high"]   .risk-value { color: var(--rose); }
+  .risk-item[data-level="medium"] .risk-value { color: var(--amber); }
+  .risk-item[data-level="low"]    .risk-value { color: var(--green); }
+  .risk-percent { font-size: 0.75rem; opacity: .7; }
+
+  /* Progress bar */
+  .risk-bar {
+    height: 6px; background: rgba(255,255,255,.06);
+    border-radius: 999px; overflow: hidden; margin-bottom: 0.75rem;
+  }
+  .risk-fill {
+    display: block; height: 100%; border-radius: 999px;
+    transition: width 1s cubic-bezier(.23,1,.32,1);
+    animation: barIn 1s cubic-bezier(.23,1,.32,1) both;
+  }
+  @keyframes barIn { from { width: 0 !important; } }
+  .risk-item[data-level="high"]   .risk-fill { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+  .risk-item[data-level="medium"] .risk-fill { background: linear-gradient(90deg, #f59e0b, #fcd34d); }
+  .risk-item[data-level="low"]    .risk-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+
+  .risk-description { font-size: 0.8rem; color: var(--text-3); line-height: 1.55; }
+
+  /* Level chip */
+  .risk-chip {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; padding: 0.18rem 0.6rem; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace; margin-left: 0.5rem;
+  }
+  .chip-high   { background: var(--rose-lo);  color: var(--rose); }
+  .chip-medium { background: var(--amber-lo); color: var(--amber); }
+  .chip-low    { background: var(--green-lo); color: var(--green); }
+
+  /* ── Legend ────────────────────────────────────────────────────── */
+  .risk-legend {
+    display: flex; flex-wrap: wrap; gap: 1rem;
+    margin-top: 1.25rem; padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; color: var(--text-3);
+  }
+  .legend-color {
+    width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
+  }
+  .legend-color.low    { background: var(--green); }
+  .legend-color.medium { background: var(--amber); }
+  .legend-color.high   { background: var(--rose); }
+
+  /* ── Disclaimer ────────────────────────────────────────────────── */
+  .disclaimer {
+    margin-top: 1.25rem; padding: 1rem 1.25rem;
+    background: rgba(245,158,11,.06); border: 1px solid rgba(245,158,11,.2);
+    border-radius: var(--radius); font-size: 0.8rem;
+    color: #fcd34d; line-height: 1.6;
+  }
+  .disclaimer strong { color: #fde68a; }
+
+  /* ── Actions ───────────────────────────────────────────────────── */
+  .results-actions {
+    display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;
+  }
+</style>
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="page-header-label">Analysis Complete</div>
+  <h1>STIG-Net Risk Predictions</h1>
+  <p>Multi-label classification · sigmoid activation · scores from 0.000 to 1.000</p>
+</div>
+
+<!-- Patient Info -->
+{% if patient_info %}
+<section class="card patient-summary">
+  <div class="patient-avatar">👤</div>
+  <div class="patient-details">
+    {% if patient_info.patient_name %}
+    <div class="detail-item">
+      <span class="detail-label">Patient Name</span>
+      <span class="detail-value">{{ patient_info.patient_name }}</span>
+    </div>
+    {% endif %}
+    {% if patient_info.patient_id %}
+    <div class="detail-item">
+      <span class="detail-label">Patient ID</span>
+      <span class="detail-value">{{ patient_info.patient_id }}</span>
+    </div>
+    {% endif %}
+    {% if patient_info.date_of_birth %}
+    <div class="detail-item">
+      <span class="detail-label">Date of Birth</span>
+      <span class="detail-value">{{ patient_info.date_of_birth }}</span>
+    </div>
+    {% endif %}
+    {% if patient_info.gestational_age %}
+    <div class="detail-item">
+      <span class="detail-label">Gestational Age</span>
+      <span class="detail-value">{{ patient_info.gestational_age }} weeks</span>
+    </div>
+    {% endif %}
+    {% if patient_info.visit_date %}
+    <div class="detail-item">
+      <span class="detail-label">Visit Date</span>
+      <span class="detail-value">{{ patient_info.visit_date }}</span>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Results -->
+<section class="card">
+  <h2>Risk Assessment</h2>
+  <div class="results-intro">
+    ◉ STIG-Net · Multi-label output · 4 conditions assessed simultaneously
+  </div>
+
+  <div class="results-grid" id="results-grid">
+
+    {% set pe_level = 'high' if predictions.PE >= 0.5 else ('medium' if predictions.PE >= 0.25 else 'low') %}
+    <div class="risk-item" data-risk="PE" data-level="{{ pe_level }}">
+      <div class="risk-header">
+        <span class="risk-name">
+          Preeclampsia (PE)
+          <span class="risk-chip chip-{{ pe_level }}">{{ pe_level }}</span>
+        </span>
+        <span class="risk-value">
+          {{ "%.3f"|format(predictions.PE) }}
+          <span class="risk-percent">({{ "%.1f"|format(predictions.PE * 100) }}%)</span>
+        </span>
+      </div>
+      <div class="risk-bar"><span class="risk-fill" style="width: {{ predictions.PE * 100 }}%"></span></div>
+      <p class="risk-description">High blood pressure condition that can affect mother and baby. Monitor BP, proteinuria, and symptoms closely. Immediate follow-up required if score ≥ 0.5.</p>
+    </div>
+
+    {% set gdm_level = 'high' if predictions.GDM >= 0.5 else ('medium' if predictions.GDM >= 0.25 else 'low') %}
+    <div class="risk-item" data-risk="GDM" data-level="{{ gdm_level }}">
+      <div class="risk-header">
+        <span class="risk-name">
+          Gestational Diabetes Mellitus (GDM)
+          <span class="risk-chip chip-{{ gdm_level }}">{{ gdm_level }}</span>
+        </span>
+        <span class="risk-value">
+          {{ "%.3f"|format(predictions.GDM) }}
+          <span class="risk-percent">({{ "%.1f"|format(predictions.GDM * 100) }}%)</span>
+        </span>
+      </div>
+      <div class="risk-bar"><span class="risk-fill" style="width: {{ predictions.GDM * 100 }}%"></span></div>
+      <p class="risk-description">Diabetes developing during pregnancy. Monitor blood glucose levels regularly. Manage with diet, exercise, or medication as indicated.</p>
+    </div>
+
+    {% set iugr_level = 'high' if predictions.IUGR >= 0.5 else ('medium' if predictions.IUGR >= 0.25 else 'low') %}
+    <div class="risk-item" data-risk="IUGR" data-level="{{ iugr_level }}">
+      <div class="risk-header">
+        <span class="risk-name">
+          Intra-Uterine Growth Restriction (IUGR)
+          <span class="risk-chip chip-{{ iugr_level }}">{{ iugr_level }}</span>
+        </span>
+        <span class="risk-value">
+          {{ "%.3f"|format(predictions.IUGR) }}
+          <span class="risk-percent">({{ "%.1f"|format(predictions.IUGR * 100) }}%)</span>
+        </span>
+      </div>
+      <div class="risk-bar"><span class="risk-fill" style="width: {{ predictions.IUGR * 100 }}%"></span></div>
+      <p class="risk-description">Baby measuring smaller than expected for gestational age. Requires close monitoring of fetal growth and well-being via serial ultrasounds.</p>
+    </div>
+
+    {% set ptb_level = 'high' if predictions.PTB >= 0.5 else ('medium' if predictions.PTB >= 0.25 else 'low') %}
+    <div class="risk-item" data-risk="PTB" data-level="{{ ptb_level }}">
+      <div class="risk-header">
+        <span class="risk-name">
+          Preterm Birth (PTB)
+          <span class="risk-chip chip-{{ ptb_level }}">{{ ptb_level }}</span>
+        </span>
+        <span class="risk-value">
+          {{ "%.3f"|format(predictions.PTB) }}
+          <span class="risk-percent">({{ "%.1f"|format(predictions.PTB * 100) }}%)</span>
+        </span>
+      </div>
+      <div class="risk-bar"><span class="risk-fill" style="width: {{ predictions.PTB * 100 }}%"></span></div>
+      <p class="risk-description">Birth before 37 weeks of gestation. Monitor for signs of preterm labor. Consider preventive interventions based on clinical guidelines.</p>
+    </div>
+
+  </div>
+
+  <div class="risk-legend">
+    <div class="legend-item"><span class="legend-color low"></span><span>Low Risk &nbsp;(0.000 – 0.249)</span></div>
+    <div class="legend-item"><span class="legend-color medium"></span><span>Medium Risk &nbsp;(0.250 – 0.499)</span></div>
+    <div class="legend-item"><span class="legend-color high"></span><span>High Risk &nbsp;(0.500 – 1.000)</span></div>
+  </div>
+
+  <p class="disclaimer">
+    <strong>⚠ Important:</strong> This tool is for research and educational purposes only. These predictions are generated by an AI model and must not replace professional medical judgment. Always consult qualified healthcare providers for clinical decisions and treatment planning.
+  </p>
+</section>
+
+<div class="results-actions">
+  <a href="{{ url_for('main.visualization_page') }}" class="btn btn-primary">View Visualizations →</a>
+  <a href="{{ url_for('main.index') }}" class="btn btn-secondary">New Prediction</a>
+  <button onclick="window.print()" class="btn btn-secondary">🖨 Print Results</button>
+</div>
+{% endblock %}

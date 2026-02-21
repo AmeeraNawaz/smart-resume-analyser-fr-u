@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Visualization – PregnoScope{% endblock %}
+{% block nav_viz %}active{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Page header ───────────────────────────────────────────────── */
+  .page-header { margin-bottom: 2rem; }
+  .page-header-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--teal);
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.5rem;
+  }
+  .page-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 30%, var(--teal) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .page-header p { font-size: 0.85rem; color: var(--text-3); margin-top: 0.35rem; }
+
+  /* ── Chart container ───────────────────────────────────────────── */
+  .chart-container {
+    position: relative; width: 100%;
+    max-height: 340px;
+  }
+  .chart-container canvas { max-height: 340px; }
+
+  /* ── Charts two-col layout ─────────────────────────────────────── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── Image grids ───────────────────────────────────────────────── */
+  .visualization-grid,
+  .gradcam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .vis-item {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .vis-item h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+    padding: 0.9rem 1rem 0;
+    color: var(--text-1);
+  }
+  .image-pair {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0; padding: 0.75rem; gap: 0.5rem;
+  }
+  .image-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  .image-label {
+    font-size: 0.68rem; font-family: 'JetBrains Mono', monospace;
+    color: var(--text-3); padding: 0.4rem 0.6rem;
+    background: rgba(0,0,0,.3); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .vis-image {
+    width: 100%; height: 160px;
+    object-fit: cover; display: block;
+  }
+  .risk-score {
+    padding: 0.6rem 1rem 0.9rem;
+    font-size: 0.8rem; color: var(--text-2);
+  }
+  .risk-score strong { color: var(--accent); }
+  .synthetic-badge {
+    font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 0.18rem 0.65rem; border-radius: 4px;
+    background: var(--amber-lo); color: var(--amber);
+    border: 1px solid rgba(245,158,11,.25);
+    font-family: 'JetBrains Mono', monospace;
+    margin: 0 1rem 0.75rem; display: block; width: fit-content;
+  }
+
+  /* ── Empty state ───────────────────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--text-3);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: .5; }
+  .empty-text { font-size: 0.85rem; }
+
+  /* ── Actions ───────────────────────────────────────────────────── */
+  .results-actions {
+    display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;
+  }
+
+  /* ── Section subtitle ──────────────────────────────────────────── */
+  h2 { margin-bottom: 0.5rem; }
+  .section-sub {
+    font-size: 0.8rem; color: var(--text-3); margin-bottom: 1.25rem;
+    padding-left: 2.5rem;
+  }
+</style>
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="page-header-label">Visualizations</div>
+  <h1>STIG-Net Attention &amp; Analysis</h1>
+  <p>Segmentation masks · Grad-CAM heatmaps · Risk comparison · Vital signs trend</p>
+</div>
+
+<!-- Patient Info (compact) -->
+{% if patient_info %}
+<section class="card" style="padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
+  <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;">
+    {% if patient_info.patient_name %}
+    <div>
+      <div style="font-size:.68rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;">Patient</div>
+      <div style="font-size:.9rem;font-weight:500;">{{ patient_info.patient_name }}</div>
+    </div>
+    {% endif %}
+    {% if patient_info.patient_id %}
+    <div>
+      <div style="font-size:.68rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;">ID</div>
+      <div style="font-size:.9rem;font-weight:500;">{{ patient_info.patient_id }}</div>
+    </div>
+    {% endif %}
+    {% if patient_info.gestational_age %}
+    <div>
+      <div style="font-size:.68rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;">Gestational Age</div>
+      <div style="font-size:.9rem;font-weight:500;">{{ patient_info.gestational_age }} weeks</div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Charts side by side -->
+<div class="charts-grid">
+
+  <!-- Risk Comparison Chart -->
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Risk Comparison</h2>
+    <p class="section-sub">All four prediction scores as percentages</p>
+    <div class="chart-container">
+      <canvas id="riskChart"></canvas>
+    </div>
+  </section>
+
+  <!-- Time-Series Chart -->
+  {% if visualizations.time_series_chart.datasets %}
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Vital Signs Trend</h2>
+    <p class="section-sub">Estimated monitoring trend from recorded values</p>
+    <div class="chart-container">
+      <canvas id="timeSeriesChart"></canvas>
+    </div>
+  </section>
+  {% else %}
+  <section class="card" style="margin-bottom: 0;">
+    <h2>Vital Signs Trend</h2>
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <div class="empty-text">No vital signs data was recorded for this session.</div>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+
+<!-- Segmentation Masks -->
+{% if visualizations.segmentation %}
+<section class="card">
+  <h2><span class="section-number">⬡</span> Image Segmentation</h2>
+  <p class="section-sub">Anatomical regions identified: fetus, placenta, uterus</p>
+  <div class="visualization-grid">
+    {% for img_type, seg_data in visualizations.segmentation.items() %}
+    <div class="vis-item">
+      <h3>{{ img_type|title }} Image</h3>
+      <div class="image-pair">
+        <div class="image-box">
+          <div class="image-label">Original</div>
+          <img src="data:image/png;base64,{{ seg_data.original }}" alt="{{ img_type }} original" class="vis-image" />
+        </div>
+        <div class="image-box">
+          <div class="image-label">Segmentation</div>
+          <img src="data:image/png;base64,{{ seg_data.mask }}" alt="{{ img_type }} mask" class="vis-image" />
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Grad-CAM Heatmaps -->
+{% if visualizations.gradcam %}
+<section class="card">
+  <h2><span class="section-number">⬡</span> Grad-CAM Attention Heatmaps</h2>
+  <p class="section-sub">Image regions contributing most to each risk prediction — all 4 risk classes shown</p>
+  <div class="gradcam-grid">
+    {% for risk_class, heatmap_data in visualizations.gradcam.items() %}
+    <div class="vis-item">
+      <h3>{{ risk_class }} Risk Attention</h3>
+      {% if heatmap_data.ultrasound.is_synthetic is defined and heatmap_data.ultrasound.is_synthetic %}
+      <span class="synthetic-badge">⚠ Synthetic placeholder — upload ultrasound for real heatmap</span>
+      {% endif %}
+      <div class="image-pair">
+        <div class="image-box">
+          <div class="image-label">{% if heatmap_data.ultrasound.is_synthetic is defined and heatmap_data.ultrasound.is_synthetic %}Placeholder{% else %}Original{% endif %}</div>
+          <img src="data:image/png;base64,{{ heatmap_data.ultrasound.original }}" alt="{{ risk_class }} original" class="vis-image" />
+        </div>
+        <div class="image-box">
+          <div class="image-label">Grad-CAM Overlay</div>
+          {% if heatmap_data.ultrasound.overlay %}
+          <img src="data:image/png;base64,{{ heatmap_data.ultrasound.overlay }}" alt="{{ risk_class }} overlay" class="vis-image" />
+          {% else %}
+          <img src="data:image/png;base64,{{ heatmap_data.ultrasound.heatmap }}" alt="{{ risk_class }} heatmap" class="vis-image" />
+          {% endif %}
+        </div>
+      </div>
+      <p class="risk-score">Predicted Risk: <strong>{{ "%.1f"|format(predictions[risk_class] * 100) }}%</strong></p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <h2>Grad-CAM Attention Heatmaps</h2>
+  <div class="empty-state">
+    <div class="empty-icon">⚠</div>
+    <div class="empty-text">Could not generate heatmaps. Check server logs for details.</div>
+  </div>
+</section>
+{% endif %}
+
+<div class="results-actions">
+  <a href="{{ url_for('main.results') }}" class="btn btn-secondary">← Back to Results</a>
+  <a href="{{ url_for('main.index') }}" class="btn btn-primary">New Prediction</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ── Chart.js global defaults (dark theme) ──────────────────────
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.borderColor = '#1e2d45';
+  Chart.defaults.font.family = "'JetBrains Mono', monospace";
+  Chart.defaults.font.size = 11;
+
+  // ── Risk Comparison Bar Chart ──────────────────────────────────
+  const riskCtx = document.getElementById('riskChart');
+  if (riskCtx) {
+    const riskData = {{ visualizations.risk_chart|tojson }};
+    new Chart(riskCtx, {
+      type: 'bar',
+      data: {
+        labels: riskData.labels,
+        datasets: [{
+          label: 'Risk Score (%)',
+          data: riskData.values,
+          backgroundColor: riskData.colors,
+          borderColor: riskData.colors.map(c => c.replace('0.85', '1')),
+          borderWidth: 2,
+          borderRadius: 8,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        animation: { duration: 900, easing: 'easeOutQuart' },
+        scales: {
+          x: { grid: { color: '#1e2d45' } },
+          y: {
+            beginAtZero: true, max: 100,
+            grid: { color: '#1e2d45' },
+            ticks: { callback: v => v + '%' }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0d1422',
+            borderColor: '#2a4070', borderWidth: 1,
+            callbacks: { label: ctx => 'Risk: ' + ctx.parsed.y.toFixed(1) + '%' }
+          }
+        }
+      }
+    });
+  }
+
+  // ── Vital Signs Line Chart ─────────────────────────────────────
+  const tsCtx = document.getElementById('timeSeriesChart');
+  if (tsCtx) {
+    const tsData = {{ visualizations.time_series_chart|tojson }};
+    new Chart(tsCtx, {
+      type: 'line',
+      data: { labels: tsData.labels, datasets: tsData.datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        animation: { duration: 900, easing: 'easeOutQuart' },
+        scales: {
+          x: { grid: { color: '#1e2d45' } },
+          y: { beginAtZero: false, grid: { color: '#1e2d45' } }
+        },
+        plugins: {
+          legend: {
+            display: true, position: 'top',
+            labels: { boxWidth: 12, padding: 16, usePointStyle: true }
+          },
+          tooltip: {
+            backgroundColor: '#0d1422',
+            borderColor: '#2a4070', borderWidth: 1,
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}
